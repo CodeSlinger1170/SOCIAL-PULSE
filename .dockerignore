@@ -1,0 +1,15 @@
+node_modules
+.next
+data
+secrets
+backups
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+.git
+docs
+tests
+coverage

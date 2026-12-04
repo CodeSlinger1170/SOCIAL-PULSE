@@ -1,0 +1,17 @@
+# Social Pulse: self-hosted dashboard.
+# Published on all host interfaces so devices on your home LAN can reach it.
+# Your data lives in ./data and ./secrets next to this file. Never commit them.
+services:
+  social-pulse:
+    build: .
+    image: social-pulse:latest
+    container_name: social-pulse
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - ./data:/app/data
+      - ./secrets:/app/secrets

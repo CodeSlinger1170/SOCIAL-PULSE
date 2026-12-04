@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796236324283,
+      "tag": "0000_lame_morbius",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796239424756,
+      "tag": "0001_tidy_captain_stacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796412397212,
+      "tag": "0002_gray_archangel",
+      "breakpoints": true
+    }
+  ]
+}
