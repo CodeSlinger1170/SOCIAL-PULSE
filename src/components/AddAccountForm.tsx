@@ -133,7 +133,6 @@ function placeholderFor(platform: string): string {
   switch (platform) {
     case "youtube": return "@yourchannel";
     case "bluesky": return "name.bsky.social";
-    case "reddit": return "r/yoursubreddit";
     case "substack": return "yourname.substack.com";
     default: return "";
   }
@@ -144,7 +143,6 @@ function scrapePlaceholderFor(platform: string): string {
     case "facebook": return "facebook.com/yourpage";
     case "instagram": return "@yourname";
     case "tiktok": return "@yourname";
-    case "reddit": return "r/yoursubreddit";
     case "pinterest": return "@yourname";
     case "x": return "@yourname";
     case "threads": return "@yourname";

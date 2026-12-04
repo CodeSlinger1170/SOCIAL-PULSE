@@ -2,11 +2,9 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   extractPinterestFollowers,
-  extractRedditSubscribers,
   extractThreadsFollowers,
   extractXFollowers,
   pinterestScraper,
-  redditScraper,
   threadsScraper,
   xScraper,
   extractFacebookFollowers,
@@ -55,11 +53,6 @@ describe("extractors", () => {
 
   it("TikTok reads followerCount from embedded JSON", () => {
     expect(extractTikTokFollowers('"stats":{"followerCount":70000,"followingCount":12}')).toBe(70_000);
-  });
-
-  it("Reddit reads subscribers and members text", () => {
-    expect(extractRedditSubscribers('{"subscribers": 25000}')).toBe(25_000);
-    expect(extractRedditSubscribers("<span>1.8k members</span>")).toBe(1800);
   });
 
   it("Pinterest, X, and Threads read their follower fields", () => {
@@ -152,13 +145,6 @@ describe("new scrape adapters", () => {
     }) as typeof fetch;
     return calls;
   }
-
-  it("Reddit resolves r/name and URLs to the subreddit page", async () => {
-    const calls = stubPage('{"subscribers": 300}');
-    const r = await redditScraper.resolve("https://www.reddit.com/r/programming/");
-    expect(r).toEqual({ externalId: "programming", handle: "r/programming", profileUrl: "https://www.reddit.com/r/programming/" });
-    expect(calls).toEqual(["https://www.reddit.com/r/programming/"]);
-  });
 
   it("Pinterest resolves a profile URL", async () => {
     stubPage('{"follower_count": 12}');

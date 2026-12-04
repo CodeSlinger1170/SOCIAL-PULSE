@@ -4,6 +4,7 @@ import { getDashboard, type WindowHours } from "@/lib/dashboard";
 import { platformOptions, PLATFORM_INFO } from "@/lib/platforms";
 import { SortableCards } from "@/components/SortableCards";
 import { AddAccountForm } from "@/components/AddAccountForm";
+import { AppLogo } from "@/components/AppLogo";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -27,7 +28,10 @@ export default async function DashboardPage({
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Social Pulse</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <AppLogo />
+          Social Pulse
+        </h1>
         <div className="flex items-center gap-4">
           <WindowToggle value={windowHours} />
           <ThemeToggle />

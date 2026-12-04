@@ -1,6 +1,5 @@
 import { config } from "../config";
 import { normalizeSubstack } from "./manual";
-import { normalizeSubreddit } from "./reddit";
 import { PlatformError, type PlatformAdapter, type PlatformId } from "./types";
 
 /**
@@ -185,13 +184,6 @@ export const substackScraper = scrapeAdapter({
   extract: extractSubstackSubscribers,
 });
 
-export function extractRedditSubscribers(html: string): number | null {
-  return firstCount(html, [
-    /"subscribers":\s*(\d+)/g,
-    /(\d[\d.,]*\s?[KMB]?)\s+(?:subscribers|members)\b/gi,
-  ]);
-}
-
 export function extractPinterestFollowers(html: string): number | null {
   return firstCount(html, [/"follower_count":\s*(\d+)/g, TEXT_FOLLOWERS]);
 }
@@ -209,16 +201,6 @@ export function extractThreadsFollowers(html: string): number | null {
 const PINTEREST_HOST = /^(www\.)?pinterest\.[a-z.]+\/?/i;
 const X_HOST = /^(www\.|mobile\.)?(x|twitter)\.com\/?/i;
 const THREADS_HOST = /^(www\.)?threads\.(net|com)\/?/i;
-
-export const redditScraper = scrapeAdapter({
-  id: "reddit",
-  name: "Reddit",
-  countWord: "subscriber",
-  normalize: normalizeSubreddit,
-  display: (slug) => `r/${slug}`,
-  pageUrl: (slug) => `https://www.reddit.com/r/${slug}/`,
-  extract: extractRedditSubscribers,
-});
 
 export const pinterestScraper = scrapeAdapter({
   id: "pinterest",
@@ -274,7 +256,6 @@ export const SCRAPERS: Partial<Record<PlatformId, PlatformAdapter>> = {
   instagram: instagramScraper,
   tiktok: tiktokScraper,
   substack: substackScraper,
-  reddit: redditScraper,
   pinterest: pinterestScraper,
   x: xScraper,
   threads: threadsScraper,
