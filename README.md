@@ -4,6 +4,10 @@ A self-hosted dashboard that tracks your social media accounts in one place. Eac
 
 Social Pulse runs on your own machine or home server, in Docker. Your data stays with you. The app makes no calls except to the platform APIs you configure.
 
+## Screenshot
+
+![Social Pulse dashboard showing YouTube, Facebook, Substack, Instagram, TikTok, and X cards](docs/images/dashboard.png)
+
 ## Features
 
 - Add accounts by handle or URL, then see them on a single dashboard.
