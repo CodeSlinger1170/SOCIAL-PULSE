@@ -29,10 +29,10 @@ Social Pulse runs on your own machine or home server, in Docker. Your data stays
 | TikTok | Sign in with TikTok, or public page (scrape) | Yes | Not yet | [guide](docs/setup/tiktok.md) (unverified) |
 | Pinterest | Sign in with Pinterest, or public page (scrape) | Yes | Not yet | [guide](docs/setup/pinterest.md) (unverified) |
 | Bluesky | Public lookup | Yes | No | None |
-| Reddit | Public API with app credentials (subreddits only) | Subscribers | No | [guide](docs/setup/reddit.md) |
+| Reddit | Public API with app credentials, or manual entry (subreddits only) | Subscribers | No | [guide](docs/setup/reddit.md) |
 | Substack | Manual entry, CSV import, or public page (scrape) | Yes | No | [guide](docs/setup/substack.md) |
 | Threads | Public page (scrape). No official API integration yet | Yes | No | [guide](docs/setup/threads.md) (unverified) |
-| X | Public page (scrape). The official API needs a paid key and is not implemented | Yes | No | [guide](docs/setup/x.md) (unverified) |
+| X | Manual entry. The official API needs a paid key and is not implemented | Yes | No | [guide](docs/setup/x.md) |
 
 "Unverified" means the integration follows the platform's documentation but has not been tested against a live app.
 
@@ -40,7 +40,7 @@ Social Pulse runs on your own machine or home server, in Docker. Your data stays
 
 Where a platform has no sign-in or API setup, or you don't want to set one up, you can add the account by its public profile URL or handle. Social Pulse then reads the follower count from the public page on each sync. It does not log in.
 
-- Facebook, Instagram, TikTok, Pinterest, Threads, and X are available this way without any credentials.
+- Facebook, Instagram, TikTok, Pinterest, and Threads are available this way without any credentials.
 - Substack also supports it.
 - The page HTML is parsed with patterns that can break whenever the site changes its layout. Some sites require a login to show counts, and some block automated requests. A failing account shows **Sync error** with the reason.
 - Scraping may breach the platform's terms of service. Use it only for accounts you run.

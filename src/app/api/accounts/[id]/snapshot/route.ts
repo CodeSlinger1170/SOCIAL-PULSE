@@ -12,7 +12,7 @@ const Body = z.object({
   viewsTotal: z.number().int().min(0).max(1e15).nullable().optional(),
 });
 
-/** Manual count entry, for accounts with authMode 'manual' (e.g. Substack). */
+/** Manual count entry, for accounts with authMode 'manual' (e.g. Substack, X, Reddit). */
 export async function POST(req: Request, { params }: Ctx) {
   const denied = await requireAuth();
   if (denied) return denied;
@@ -24,7 +24,7 @@ export async function POST(req: Request, { params }: Ctx) {
   if (account.authMode !== "manual") return error("Only manually tracked accounts accept entered counts.", 400);
 
   const parsed = Body.safeParse(await readJson(req));
-  if (!parsed.success) return error("Enter a whole-number subscriber count.");
+  if (!parsed.success) return error("Enter a whole-number count.");
 
   upsertSnapshot(id, {
     followers: parsed.data.followers,

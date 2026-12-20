@@ -175,23 +175,63 @@ export const tiktokScraper = scrapeAdapter({
   extract: extractTikTokFollowers,
 });
 
-export const substackScraper = scrapeAdapter({
+/** The author handle behind a publication, from the page's embedded primary user or display profile. */
+export function extractSubstackAuthorHandle(html: string): string | null {
+  const m = /"(?:primaryUser|displayProfile)":\{[^{}]*?"handle":"([^"]+)"/.exec(html);
+  return m?.[1] ?? null;
+}
+
+/** Follower count of the author's Substack profile, read from Substack's public profile JSON. */
+async function fetchSubstackFollowers(handle: string): Promise<number> {
+  const body = await fetchPage("Substack", `https://substack.com/api/v1/user/${encodeURIComponent(handle)}/public_profile`);
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    throw new PlatformError("Substack returned an unreadable profile for the author's follower count.");
+  }
+  const followers = (json as { followerCount?: unknown } | null)?.followerCount;
+  if (typeof followers !== "number" || !Number.isFinite(followers)) {
+    throw new PlatformError("Could not find a follower count for the Substack author's public profile.");
+  }
+  return followers;
+}
+
+/** Subscribers from the publication page plus followers from the author's profile. */
+async function substackCounts(slug: string): Promise<{ subscribers: number; followers: number }> {
+  const html = await fetchPage("Substack", `https://${slug}.substack.com`);
+  const subscribers = extractSubstackSubscribers(html);
+  if (subscribers === null) {
+    throw new PlatformError(
+      "Could not find a subscriber count on the public Substack page. The page may need a sign-in or its layout may have changed.",
+    );
+  }
+  const followers = await fetchSubstackFollowers(extractSubstackAuthorHandle(html) ?? slug);
+  return { subscribers, followers };
+}
+
+/** Substack's card count is subscribers plus the author's followers. The parts are kept in the raw payload. */
+export const substackScraper: PlatformAdapter = {
   id: "substack",
-  name: "Substack",
-  countWord: "subscriber",
-  normalize: normalizeSubstack,
-  pageUrl: (slug) => `https://${slug}.substack.com`,
-  extract: extractSubstackSubscribers,
-});
+  authMode: "scrape",
+  async resolve(input) {
+    const slug = normalizeSubstack(input);
+    // Confirm the publication shows a count before saving the account.
+    await substackCounts(slug);
+    return { externalId: slug, handle: slug, profileUrl: `https://${slug}.substack.com` };
+  },
+  async fetchMetrics({ externalId }) {
+    const { subscribers, followers } = await substackCounts(externalId);
+    return {
+      followers: subscribers + followers,
+      viewsTotal: null,
+      raw: { subscribers, authorFollowers: followers },
+    };
+  },
+};
 
 export function extractPinterestFollowers(html: string): number | null {
   return firstCount(html, [/"follower_count":\s*(\d+)/g, TEXT_FOLLOWERS]);
-}
-
-// X embeds profile data in two forms: an unquoted JS object (followers:123) and escaped JSON
-// inside a script tag (\"followers\":123). Match both, then fall back to visible text.
-export function extractXFollowers(html: string): number | null {
-  return firstCount(html, [/\\?"followers\\?"\s*:\s*(\d+)/g, /\bfollowers:\s*(\d+)/g, TEXT_FOLLOWERS]);
 }
 
 export function extractThreadsFollowers(html: string): number | null {
@@ -199,7 +239,6 @@ export function extractThreadsFollowers(html: string): number | null {
 }
 
 const PINTEREST_HOST = /^(www\.)?pinterest\.[a-z.]+\/?/i;
-const X_HOST = /^(www\.|mobile\.)?(x|twitter)\.com\/?/i;
 const THREADS_HOST = /^(www\.)?threads\.(net|com)\/?/i;
 
 export const pinterestScraper = scrapeAdapter({
@@ -216,22 +255,6 @@ export const pinterestScraper = scrapeAdapter({
   display: (slug) => `@${slug}`,
   pageUrl: (slug) => `https://www.pinterest.com/${slug}/`,
   extract: extractPinterestFollowers,
-});
-
-export const xScraper = scrapeAdapter({
-  id: "x",
-  name: "X",
-  countWord: "follower",
-  normalize(input) {
-    const s = firstSegment(input, X_HOST);
-    if (!/^[A-Za-z0-9_]{1,15}$/.test(s)) {
-      throw new PlatformError("Enter an X username or URL, e.g. @yourname.");
-    }
-    return s;
-  },
-  display: (slug) => `@${slug}`,
-  pageUrl: (slug) => `https://x.com/${slug}`,
-  extract: extractXFollowers,
 });
 
 export const threadsScraper = scrapeAdapter({
@@ -257,6 +280,5 @@ export const SCRAPERS: Partial<Record<PlatformId, PlatformAdapter>> = {
   tiktok: tiktokScraper,
   substack: substackScraper,
   pinterest: pinterestScraper,
-  x: xScraper,
   threads: threadsScraper,
 };

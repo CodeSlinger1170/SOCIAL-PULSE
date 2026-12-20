@@ -1,19 +1,18 @@
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   extractPinterestFollowers,
   extractThreadsFollowers,
-  extractXFollowers,
   pinterestScraper,
   threadsScraper,
-  xScraper,
   extractFacebookFollowers,
   extractInstagramFollowers,
+  extractSubstackAuthorHandle,
   extractSubstackSubscribers,
   extractTikTokFollowers,
   facebookScraper,
   instagramScraper,
   parseCount,
+  substackScraper,
   tiktokScraper,
 } from "@/lib/platforms/scrape";
 import { PlatformError } from "@/lib/platforms/types";
@@ -55,9 +54,8 @@ describe("extractors", () => {
     expect(extractTikTokFollowers('"stats":{"followerCount":70000,"followingCount":12}')).toBe(70_000);
   });
 
-  it("Pinterest, X, and Threads read their follower fields", () => {
+  it("Pinterest and Threads read their follower fields", () => {
     expect(extractPinterestFollowers('{"follower_count": 640}')).toBe(640);
-    expect(extractXFollowers('\\"relationship_counts\\":{\\"followers\\":9100}')).toBe(9100);
     expect(extractThreadsFollowers("<span>2.3K followers</span>")).toBe(2300);
   });
 
@@ -120,18 +118,6 @@ describe("scrape adapters", () => {
   });
 });
 
-describe("X against a real profile page", () => {
-  const snippets = readFileSync("tests/fixtures/x-profile-snippets.html", "utf8");
-
-  it("reads the follower count from the captured X profile HTML", () => {
-    expect(extractXFollowers(snippets)).toBe(92_013_451);
-  });
-
-  it("reads the visible count when the structured data is absent", () => {
-    expect(extractXFollowers('<span class="x">92M</span> <span class="y">Followers</span>')).toBe(92_000_000);
-  });
-});
-
 describe("new scrape adapters", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -153,18 +139,66 @@ describe("new scrape adapters", () => {
     expect(r.handle).toBe("@yourname");
   });
 
-  it("X and Threads strip @ and profile URLs", async () => {
-    stubPage("followers:77,following:3");
-    expect((await xScraper.resolve("https://x.com/yourname?lang=en")).handle).toBe("@yourname");
+  it("Threads strips @ and profile URLs", async () => {
     stubPage("<span>5K followers</span>");
     const t = await threadsScraper.resolve("@yourname");
     expect(t.profileUrl).toBe("https://www.threads.net/@yourname");
   });
+});
 
-  it("X rejects invalid usernames without fetching", async () => {
-    const calls = stubPage("");
-    await expect(xScraper.resolve("not a handle!")).rejects.toThrow(PlatformError);
-    expect(calls).toEqual([]);
+describe("Substack subscribers plus author followers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Serves each URL from its own body. Unlisted URLs return 404. */
+  function stubRoutes(routes: Record<string, string>) {
+    const calls: string[] = [];
+    globalThis.fetch = (async (url: string | URL) => {
+      const u = String(url);
+      calls.push(u);
+      const body = routes[u];
+      return body === undefined ? new Response("", { status: 404 }) : new Response(body, { status: 200 });
+    }) as typeof fetch;
+    return calls;
+  }
+
+  const publicationPage =
+    '<p>175,000 subscribers</p><script>{"primaryUser":{"id":1,"name":"Tim","handle":"unmade","photo_url":"x"}}</script>';
+
+  it("extracts the author handle from the publication page", () => {
+    expect(extractSubstackAuthorHandle(publicationPage)).toBe("unmade");
+    expect(extractSubstackAuthorHandle('"displayProfile":{"userId":3,"name":"N","handle":"noahpinion"}')).toBe("noahpinion");
+    expect(extractSubstackAuthorHandle("<p>no profile here</p>")).toBeNull();
+  });
+
+  it("adds the author's followerCount to the subscriber count", async () => {
+    const calls = stubRoutes({
+      "https://platformer.substack.com": publicationPage,
+      "https://substack.com/api/v1/user/unmade/public_profile": '{"followerCount":28962,"handle":"unmade"}',
+    });
+    const m = await substackScraper.fetchMetrics({ externalId: "platformer", handle: "platformer" });
+    expect(m.followers).toBe(175_000 + 28_962);
+    expect(m.raw).toEqual({ subscribers: 175_000, authorFollowers: 28_962 });
+    expect(calls).toEqual([
+      "https://platformer.substack.com",
+      "https://substack.com/api/v1/user/unmade/public_profile",
+    ]);
+  });
+
+  it("falls back to the publication slug when the page has no author handle", async () => {
+    const calls = stubRoutes({
+      "https://noahpinion.substack.com": "<p>482,000 subscribers</p>",
+      "https://substack.com/api/v1/user/noahpinion/public_profile": '{"followerCount":718420}',
+    });
+    const r = await substackScraper.resolve("https://noahpinion.substack.com/p/post");
+    expect(r).toEqual({ externalId: "noahpinion", handle: "noahpinion", profileUrl: "https://noahpinion.substack.com" });
+    expect(calls).toContain("https://substack.com/api/v1/user/noahpinion/public_profile");
+  });
+
+  it("fails rather than storing only the subscriber count when the follower lookup fails", async () => {
+    stubRoutes({ "https://platformer.substack.com": publicationPage });
+    await expect(substackScraper.fetchMetrics({ externalId: "platformer", handle: "platformer" })).rejects.toThrow(PlatformError);
   });
 });
 

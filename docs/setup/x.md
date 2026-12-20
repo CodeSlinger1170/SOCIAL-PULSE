@@ -1,10 +1,8 @@
 # X setup
 
-X's official API needs a paid developer plan, so Social Pulse does not use it yet. The only option is the public profile fallback.
+X's official API needs a paid developer plan, so Social Pulse does not read X profiles yet. Track X by entering your follower count yourself.
 
-In the add-account form, choose **X** and enter `@yourname` or the profile URL. Social Pulse reads the follower count from the public page on each sync. It does not log in.
+In the add-account form, choose **X** and enter `@yourname` or the profile URL. Then type your current follower count on the X card. Each save records a point in history.
 
-- X often requires a sign-in to view profiles. In that case the card shows a **Sync error** with the reason.
-- X may change its page data without notice.
-- Scraping may breach X's terms of service. Use it only for accounts you run, and at your own risk.
-- Set `SCRAPE_USER_AGENT` in `.env` to change the User-Agent sent with these requests.
+- Social Pulse does not read X pages. X now renders profiles with JavaScript and blocks automated requests, so there is no reliable way to read the count without signing in.
+- Counts are only as current as the last value you entered.

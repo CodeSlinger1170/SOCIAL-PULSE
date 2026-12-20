@@ -40,7 +40,7 @@ function badgeFor(account: SocialAccount, collecting: boolean): AccountCard["bad
   if (account.authMode === "scrape") return { label: "Public page", tone: "muted" };
   if (account.authMode === "oauth") return collecting ? { label: "Integration", tone: "warn" } : { label: "Connected", tone: "ok" };
   if (collecting) return { label: "Integration", tone: "warn" };
-  return { label: "Public", tone: "ok" };
+  return { label: "API", tone: "ok" };
 }
 
 function toPoints(rows: { capturedAt: Date; followers: number | null; viewsTotal: number | null }[], field: "followers" | "viewsTotal"): Point[] {

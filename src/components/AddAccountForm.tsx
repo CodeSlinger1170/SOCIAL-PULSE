@@ -10,24 +10,35 @@ export interface PlatformOption {
   available: boolean;
   note: string;
   scrape: boolean;
+  manual: boolean;
   defaultReady: boolean;
 }
+
+type EntryMode = "default" | "scrape" | "manual";
 
 export function AddAccountForm({ platforms }: { platforms: PlatformOption[] }) {
   const router = useRouter();
   const firstAvailable = platforms.find((p) => p.available && p.auth !== "oauth") ?? platforms.find((p) => p.available);
   const [platform, setPlatform] = useState(firstAvailable?.id ?? "");
   const [handle, setHandle] = useState("");
-  const [wantScrape, setWantScrape] = useState(false);
+  const [wantAlt, setWantAlt] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const selected = platforms.find((p) => p.id === platform);
   const isOAuth = selected?.auth === "oauth";
 
-  // Scraping is the only route when sign-in is not configured. Otherwise it is an opt-in alternative.
-  const scrapeMode = !!selected?.scrape && (!selected.defaultReady || wantScrape);
-  const showToggle = !!selected?.scrape && selected.defaultReady;
-  const showConnect = isOAuth && !scrapeMode;
+  // The fallback (public page or manual entry) is the only route when the default is not configured.
+  // Otherwise it is an opt-in alternative behind a checkbox.
+  const altKind: EntryMode | null = selected?.scrape
+    ? "scrape"
+    : selected?.manual && selected.auth !== "manual"
+      ? "manual"
+      : null;
+  const mode: EntryMode = !selected || selected.defaultReady
+    ? (wantAlt && altKind ? altKind : "default")
+    : selected.scrape ? "scrape" : selected.manual ? "manual" : "default";
+  const showToggle = !!selected?.defaultReady && altKind !== null;
+  const showConnect = isOAuth && mode === "default";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,7 +47,7 @@ export function AddAccountForm({ platforms }: { platforms: PlatformOption[] }) {
     const res = await fetch("/api/accounts", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ platform, handle, ...(scrapeMode ? { mode: "scrape" } : {}) }),
+      body: JSON.stringify({ platform, handle, ...(mode !== "default" ? { mode } : {}) }),
     });
     setBusy(false);
     const body = await res.json().catch(() => ({}));
@@ -85,12 +96,12 @@ export function AddAccountForm({ platforms }: { platforms: PlatformOption[] }) {
       ) : (
         <>
           <label className="text-sm">
-            {scrapeMode ? "Profile URL or handle" : "Handle or URL"}
+            {mode === "scrape" ? "Profile URL or handle" : "Handle or URL"}
             <input
               required
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
-              placeholder={scrapeMode ? scrapePlaceholderFor(platform) : placeholderFor(platform)}
+              placeholder={mode === "scrape" ? scrapePlaceholderFor(platform) : placeholderFor(platform, mode)}
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
             />
           </label>
@@ -107,19 +118,21 @@ export function AddAccountForm({ platforms }: { platforms: PlatformOption[] }) {
         <label className="flex items-center gap-2 text-sm sm:col-span-3">
           <input
             type="checkbox"
-            checked={scrapeMode}
-            onChange={(e) => setWantScrape(e.target.checked)}
+            checked={mode !== "default"}
+            onChange={(e) => setWantAlt(e.target.checked)}
           />
           {isOAuth
             ? "Use the public page instead of signing in"
-            : selected?.auth === "manual"
-              ? "Read the public page instead of entering counts"
-              : "Read the public page instead of the API"}
+            : altKind === "manual"
+              ? (selected?.id === "reddit" ? "Track a user profile by entering its follower count" : "Enter the count yourself instead of using the API")
+              : selected?.auth === "manual"
+                ? "Read the public page instead of entering counts"
+                : "Read the public page instead of the API"}
         </label>
       )}
 
       <p className="text-sm text-slate-500 sm:col-span-3">{selected?.note}</p>
-      {scrapeMode && (
+      {mode === "scrape" && (
         <p className="text-sm text-amber-700 dark:text-amber-400 sm:col-span-3">
           Reads follower counts from the public page. This is less reliable than sign-in: the page layout can change, and the site may block or require login.
         </p>
@@ -129,11 +142,13 @@ export function AddAccountForm({ platforms }: { platforms: PlatformOption[] }) {
   );
 }
 
-function placeholderFor(platform: string): string {
+function placeholderFor(platform: string, mode: EntryMode): string {
   switch (platform) {
     case "youtube": return "@yourchannel";
     case "bluesky": return "name.bsky.social";
     case "substack": return "yourname.substack.com";
+    case "x": return "@yourname";
+    case "reddit": return mode === "manual" ? "u/yourname" : "r/programming";
     default: return "";
   }
 }
@@ -144,7 +159,6 @@ function scrapePlaceholderFor(platform: string): string {
     case "instagram": return "@yourname";
     case "tiktok": return "@yourname";
     case "pinterest": return "@yourname";
-    case "x": return "@yourname";
     case "threads": return "@yourname";
     case "substack": return "yourname.substack.com";
     default: return "";

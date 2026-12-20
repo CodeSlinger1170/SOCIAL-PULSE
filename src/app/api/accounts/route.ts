@@ -4,7 +4,7 @@ import { error, json, readJson, requireAuth } from "@/lib/api";
 import { getDb } from "@/lib/db";
 import { socialAccounts } from "@/lib/db/schema";
 import { getDashboard, type WindowHours } from "@/lib/dashboard";
-import { authFor, defaultsToScrape, getAdapter, getScrapeAdapter, PLATFORM_IDS, PlatformError, PLATFORM_INFO } from "@/lib/platforms";
+import { adapterFor, PLATFORM_IDS, PlatformError } from "@/lib/platforms";
 import { syncAccount } from "@/lib/sync";
 
 export async function GET(req: Request) {
@@ -18,8 +18,8 @@ export async function GET(req: Request) {
 const AddBody = z.object({
   platform: z.enum(PLATFORM_IDS),
   handle: z.string().min(1).max(200),
-  /** 'scrape' reads the public profile page instead of the default method for the platform. */
-  mode: z.enum(["default", "scrape"]).optional(),
+  /** 'scrape' reads the public profile page and 'manual' takes counts typed in, instead of the default method. */
+  mode: z.enum(["default", "scrape", "manual"]).optional(),
 });
 
 export async function POST(req: Request) {
@@ -28,20 +28,10 @@ export async function POST(req: Request) {
   const parsed = AddBody.safeParse(await readJson(req));
   if (!parsed.success) return error("Choose a platform and enter a handle.");
 
-  const scrape = parsed.data.mode === "scrape" || defaultsToScrape(parsed.data.platform);
-  if (!scrape && authFor(parsed.data.platform) === "oauth") {
-    return error("Connect this account with sign-in instead.", 400);
-  }
   let adapter;
   let resolved;
   try {
-    if (scrape) {
-      const scraper = getScrapeAdapter(parsed.data.platform);
-      if (!scraper) return error(`${PLATFORM_INFO[parsed.data.platform].name} cannot be tracked from its public page.`, 400);
-      adapter = scraper;
-    } else {
-      adapter = getAdapter(parsed.data.platform);
-    }
+    adapter = adapterFor(parsed.data.platform, parsed.data.mode);
     resolved = await adapter.resolve(parsed.data.handle);
   } catch (err) {
     return error(err instanceof PlatformError ? err.message : "Could not validate that handle.", 422);

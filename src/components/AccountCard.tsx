@@ -36,6 +36,8 @@ export function AccountCardView({ card, windowHours, dragHandle }: { card: Card;
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [manualCount, setManualCount] = useState("");
+  // Manual count entry on X and Reddit cards stays hidden until the caret is opened, so these cards match the others.
+  const [countOpen, setCountOpen] = useState(false);
 
   async function call(label: string, url: string, init?: RequestInit) {
     setBusy(label);
@@ -49,6 +51,8 @@ export function AccountCardView({ card, windowHours, dragHandle }: { card: Card;
   }
 
   const isManual = card.authMode === "manual";
+  // X and Reddit user profiles report followers. Subreddits and other platforms report subscribers.
+  const countLabel = card.platform === "x" || card.handle.startsWith("u/") ? "Follower count" : "Subscriber count";
 
   return (
     <article className="flex flex-col gap-4 rounded-xl bg-white p-5 shadow-sm dark:bg-slate-900" aria-label={`${card.platformName} ${card.handle}`}>
@@ -117,8 +121,9 @@ export function AccountCardView({ card, windowHours, dragHandle }: { card: Card;
 
       {isManual && card.platform === "substack" && <ImportCsv accountId={card.id} />}
 
-      {isManual && card.platform !== "substack" && (
+      {isManual && card.platform !== "substack" && countOpen && (
         <form
+          id={`count-form-${card.id}`}
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -129,7 +134,7 @@ export function AccountCardView({ card, windowHours, dragHandle }: { card: Card;
             }).then(() => setManualCount(""));
           }}
         >
-          <label className="sr-only" htmlFor={`count-${card.id}`}>Subscriber count</label>
+          <label className="sr-only" htmlFor={`count-${card.id}`}>{countLabel}</label>
           <input
             id={`count-${card.id}`}
             required
@@ -137,7 +142,7 @@ export function AccountCardView({ card, windowHours, dragHandle }: { card: Card;
             pattern="[0-9]*"
             value={manualCount}
             onChange={(e) => setManualCount(e.target.value)}
-            placeholder="Subscriber count"
+            placeholder={countLabel}
             className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
           />
           <button disabled={!!busy} className="rounded-md bg-sky-600 px-3 py-1.5 text-sm text-white hover:bg-sky-700 disabled:opacity-60">
@@ -149,6 +154,19 @@ export function AccountCardView({ card, windowHours, dragHandle }: { card: Card;
       <footer className="mt-auto flex items-center justify-between gap-2 text-sm">
         <div className="flex gap-3">
           <Link href={`/accounts/${card.id}`} className="text-sky-700 hover:underline dark:text-sky-500">History</Link>
+          {isManual && card.platform !== "substack" && (
+            <button
+              type="button"
+              onClick={() => setCountOpen((open) => !open)}
+              aria-expanded={countOpen}
+              aria-controls={`count-form-${card.id}`}
+              aria-label={countOpen ? `Hide ${countLabel.toLowerCase()} input` : `Enter ${countLabel.toLowerCase()}`}
+              title={countOpen ? "Hide count input" : "Enter count"}
+              className="px-1 leading-none text-slate-500 hover:text-sky-700 dark:hover:text-sky-400"
+            >
+              <span aria-hidden="true">{countOpen ? "▴" : "▾"}</span>
+            </button>
+          )}
           {!isManual && (
             <button
               disabled={!!busy}

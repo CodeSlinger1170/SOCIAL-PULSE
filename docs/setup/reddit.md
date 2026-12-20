@@ -1,6 +1,8 @@
 # Reddit setup
 
-Social Pulse tracks **subreddit subscriber counts** through Reddit's app-only API. User profiles are not supported in this version.
+Social Pulse tracks **subreddit subscriber counts** through Reddit's app-only API. It tracks **user profile follower counts** by manual entry.
+
+## Option 1: Use the API
 
 1. Sign in to Reddit and open [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps).
 2. Click **create another app**.
@@ -17,3 +19,9 @@ Social Pulse tracks **subreddit subscriber counts** through Reddit's app-only AP
 6. Restart the container: `docker compose up -d`.
 
 Reddit's API terms apply to your use of this key.
+
+## Option 2: Enter the follower count yourself
+
+Without app credentials, choose **Reddit** in the add-account form and enter `u/yourname` or your profile URL. Then type the follower count from your profile on the card. Each save records a point in history.
+
+With credentials set, check **Track a user profile by entering its follower count** to add a user profile this way. Subreddits still use the API.
