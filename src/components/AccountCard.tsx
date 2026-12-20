@@ -55,7 +55,7 @@ export function AccountCardView({ card, windowHours, dragHandle }: { card: Card;
   const countLabel = card.platform === "x" || card.handle.startsWith("u/") ? "Follower count" : "Subscriber count";
 
   return (
-    <article className="flex flex-col gap-4 rounded-xl bg-white p-5 shadow-sm dark:bg-slate-900" aria-label={`${card.platformName} ${card.handle}`}>
+    <article className="flex flex-1 flex-col gap-4 rounded-xl bg-white p-5 shadow-sm dark:bg-slate-900" aria-label={`${card.platformName} ${card.handle}`}>
       <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <PlatformIcon platform={card.platform} name={card.platformName} />

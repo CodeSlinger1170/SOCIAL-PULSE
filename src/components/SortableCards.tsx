@@ -40,7 +40,7 @@ export function SortableCards({ cards, windowHours }: { cards: Card[]; windowHou
   return (
     <>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <section aria-label="Accounts" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section aria-label="Accounts" className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((card) => (
           <div
             key={card.id}
@@ -56,7 +56,7 @@ export function SortableCards({ cards, windowHours }: { cards: Card[]; windowHou
               drop(card.id);
             }}
             className={[
-              "rounded-xl transition",
+              "flex flex-col rounded-xl transition",
               dragId === card.id ? "opacity-50" : "",
               overId === card.id && dragId !== null && dragId !== card.id ? "ring-2 ring-sky-500" : "",
             ].join(" ")}
